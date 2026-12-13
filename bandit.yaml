@@ -1,0 +1,6 @@
+# Bandit configuration (E0-05). Run: python -m bandit -c bandit.yaml -r backend/app backend/tools
+# B101 (assert_used) is skipped: asserts in this code narrow types for mypy after a
+# check that already ran; they are not input validation. Every other check runs at
+# full sensitivity. A reviewed false positive is marked inline with `# nosec <ID>`
+# and a one-line reason.
+skips: ["B101"]
