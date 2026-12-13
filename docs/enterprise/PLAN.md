@@ -12,7 +12,7 @@ A module is **done** only when the owner has ticked its sign-off file and a line
 
 | Module | Scope | Status | Sign-off |
 |---|---|---|---|
-| M0 | Governance and program setup | In progress | |
+| M0 | Governance and program setup | Done (signed off 2026-12-13) | [M0.md](signoff/M0.md) |
 | M1 | Platform core (Postgres, R2, deploy, observability) | Not started | |
 | M2 | Identity, tenancy, RBAC, audit | Not started | |
 | M3 | Terminal web app v2 | Not started | |
