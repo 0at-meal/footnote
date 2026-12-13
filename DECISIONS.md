@@ -5,6 +5,25 @@ Newest first. One entry per decision, with date and reason. Entries before
 those entries described features as deployed that were never wired into the
 running app (see the retraction below).
 
+- **2026-12-13: Enterprise program (ADR-013).** The owner approved a program of
+  fourteen modules (M0–M13) to take Footnote from a local demo to an enterprise web app.
+  The plan is `docs/enterprise/PLAN.md`. Choices:
+  - **Gates govern claims, not code.** The phase gates and the Track A gate stay as
+    written. They still block any published accuracy figure, any "validated" or "phase
+    complete" claim, and pricing. They no longer block building code. This replaces the
+    CLAUDE.md rules "work only on current-phase tickets" and "no API, UI, database or
+    orchestration before its phase".
+  - **Done rule.** A module closes only when the owner ticks
+    `docs/enterprise/signoff/M<n>.md`. A line then goes into `eval/RESULTS.md`.
+  - **WorkOS replaces Clerk** for auth, orgs, SSO and SCIM.
+  - **Stack.** React + TypeScript web app, Office.js Excel add-in, psycopg 3 with raw SQL
+    and numbered migrations. SQLite stays for local runs and tests.
+  - **Buyers.** Credit/lev-fin and equity/forensic, with a workspace per persona.
+  - **Unchanged.** No LLM produces or alters a served number. $0 hosting with migration
+    triggers. Billing deferred. A licensed transcript feed needs ADR-014.
+  - **New boundary rule** (E0-04). App code reaches tenant tables only through
+    `store/tenant.py`.
+
 - **2026-10-24: Earnings-night brief, deterministic sections (A-19).**
   `backend/app/analytics/brief.py`. Choices:
   - Built from the snapshot read model that the web app and the digest already serve.
