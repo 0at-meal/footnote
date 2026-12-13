@@ -25,7 +25,8 @@ backend/app/
 │   ├── html/            table_parser, detector, ixbrl_parser, legacy extractor
 │   ├── locator.py, models.py, scale_and_sign.py
 ├── classification/      seed taxonomy (legacy alias matching)
-├── store/               schema.sql + db.py: append-only SQLite observation store
+├── store/               schema.sql + db.py: append-only SQLite observation store;
+│                        tenant.py: sole gateway to tenant tables (stub until E2-02)
 ├── pipeline/            ingest.py (orchestration), universe.py, cli.py
 ├── analytics/           classify.py (rule suggestions), history.py (quarters, recasts,
 │                        definition changes), normalize.py (policy, recurrence),
@@ -65,6 +66,8 @@ These are enforced by `backend/tests/test_architecture_boundaries.py`:
    served numbers come from stored observations, never a live fetch.
 7. Track A (ADR-011): only `agent/llm.py` and `tools/agent_eval/` import an LLM SDK;
    `agent/` never imports `ingestion/` or `pipeline/` and never writes to the store.
+8. Tenancy (ADR-013): only `store/tenant.py` names a tenant table (`TENANT_TABLES`)
+   in SQL, under `app/` or `tools/`, and the global `schema.sql` defines none.
 
 ## Engineering principles
 

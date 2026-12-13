@@ -13,9 +13,13 @@ Enforces:
    ``classification/`` never imports ``extraction/``.
 4. Track A (ADR-011): ``agent/`` never imports ``ingestion/`` or ``pipeline/``
    and never calls a store write method.
+5. Tenancy (ADR-013): code reaches tenant tables only through ``store/tenant.py``,
+   which always sets the org context. No other module under ``app/`` or ``tools/``
+   writes SQL against a tenant table, and the global schema defines none.
 """
 
 import ast
+import re
 from pathlib import Path
 
 NETWORK_MODULES = ("httpx", "requests", "urllib.request", "socket", "aiohttp")
@@ -131,3 +135,102 @@ def test_agent_never_fetches_or_writes() -> None:
                     f"{py_file.name} imports category_for (writes label memory)"
                 )
     assert found == []
+
+
+# 5. Tenancy (ADR-013, E0-04). Tenant tables are reached only through store/tenant.py.
+TENANT_ACCESS_MODULE = "app/store/tenant.py"
+_SQL_VERBS = r"(?:FROM|JOIN|INTO|UPDATE|TABLE(?:\s+IF\s+(?:NOT\s+)?EXISTS)?|TRUNCATE)"
+
+
+def _tenant_tables() -> tuple[str, ...]:
+    from app.store.tenant import TENANT_TABLES
+
+    return TENANT_TABLES
+
+
+def _tenant_sql_refs(text: str, tables: tuple[str, ...]) -> list[str]:
+    """Tenant tables that ``text`` names as the target of a SQL verb."""
+    names = "|".join(re.escape(t) for t in tables)
+    pattern = re.compile(
+        rf"\b{_SQL_VERBS}\s+[\"`]?({names})[\"`]?(?![\w.])", re.IGNORECASE
+    )
+    return [m.group(1) for m in pattern.finditer(text)]
+
+
+def _docstring_nodes(tree: ast.AST) -> set[int]:
+    found: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(
+            node, ast.Module | ast.ClassDef | ast.FunctionDef | ast.AsyncFunctionDef
+        ):
+            body = node.body
+            if (
+                body
+                and isinstance(body[0], ast.Expr)
+                and isinstance(body[0].value, ast.Constant)
+                and isinstance(body[0].value.value, str)
+            ):
+                found.add(id(body[0].value))
+    return found
+
+
+def _tenant_sql_violations(tables: tuple[str, ...]) -> list[str]:
+    backend = _get_app_root().parent
+    found: list[str] = []
+    for top in ("app", "tools"):
+        for py_file in (backend / top).rglob("*.py"):
+            rel = py_file.relative_to(backend).as_posix()
+            if rel == TENANT_ACCESS_MODULE:
+                continue
+            tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=rel)
+            docstrings = _docstring_nodes(tree)
+            for node in ast.walk(tree):
+                if (
+                    isinstance(node, ast.Constant)
+                    and isinstance(node.value, str)
+                    and id(node) not in docstrings
+                ):
+                    for table in _tenant_sql_refs(node.value, tables):
+                        found.append(f"{rel}:{node.lineno} names tenant table {table}")
+    return found
+
+
+def test_tenant_access_module_declares_the_tenant_tables() -> None:
+    tables = _tenant_tables()
+    assert tables, "store/tenant.py must name the tenant tables"
+    assert len(set(tables)) == len(tables)
+    assert all(re.fullmatch(r"[a-z][a-z0-9_]*", t) for t in tables)
+
+
+def test_tenant_sql_detector_finds_table_references() -> None:
+    """Guards the detector itself, so the boundary test cannot pass vacuously."""
+    tables = ("watchlists", "audit_log")
+    assert _tenant_sql_refs("SELECT * FROM watchlists WHERE org_id = ?", tables) == [
+        "watchlists"
+    ]
+    assert _tenant_sql_refs("insert into audit_log VALUES (?)", tables) == ["audit_log"]
+    assert _tenant_sql_refs('UPDATE "watchlists" SET name = ?', tables) == [
+        "watchlists"
+    ]
+    assert _tenant_sql_refs("CREATE TABLE IF NOT EXISTS audit_log (", tables) == [
+        "audit_log"
+    ]
+    assert _tenant_sql_refs("SELECT * FROM watchlists_archive", tables) == []
+    assert _tenant_sql_refs("SELECT * FROM issuers", tables) == []
+    assert _tenant_sql_refs("the watchlists page", tables) == []
+
+
+def test_only_the_tenant_module_names_tenant_tables_in_sql() -> None:
+    assert _tenant_sql_violations(_tenant_tables()) == []
+
+
+def test_global_schema_defines_no_tenant_table() -> None:
+    """Public filing data is global; tenant tables live outside schema.sql (ADR-006)."""
+    schema = (_get_app_root() / "store" / "schema.sql").read_text(encoding="utf-8")
+    created = re.findall(
+        r"CREATE\s+(?:TABLE|VIEW)\s+(?:IF\s+NOT\s+EXISTS\s+)?(\w+)",
+        schema,
+        re.IGNORECASE,
+    )
+    assert created, "schema.sql parse found no tables"
+    assert sorted(set(created) & set(_tenant_tables())) == []
