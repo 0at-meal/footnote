@@ -231,6 +231,15 @@ issuers × 8 quarters × ~15 lines × ~2 periods ≈ 36K observation rows, which
 
 `ID — task → acceptance`. `[YOU]` = owner's work; everything else is engineering (agent).
 
+> **Enterprise program (2026-12-13, [ADR-013](adr/ADR-013-enterprise-program.md)).**
+> - Code is now built in the order of the enterprise modules M0–M13
+>   ([docs/enterprise/PLAN.md](enterprise/PLAN.md)), one module per sign-off.
+> - The exit gates below still govern *claims*: published accuracy, "validated" and
+>   "phase complete" statements, and pricing. They no longer govern which code may be
+>   built.
+> - Phase tickets that a module covers are done through that module's `E<n>-NN` task.
+>   For example, P4-02 becomes E2-01 to E2-03, with WorkOS in place of Clerk.
+
 ### Phase 0 — Ground truth, ICP validation, normalization spec
 **Exit gate (all required):**
 - 30-release gold set complete under the lean, tie-out-first procedure:
