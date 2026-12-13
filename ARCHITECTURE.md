@@ -8,6 +8,10 @@ Cloud Run, Cloudflare Pages) and the phase that introduces each part are in
 interviews and spec review), so everything past Phase 0 is built but not yet
 gate-approved.
 
+The current program takes this demo to an enterprise web app in modules M0–M13
+([docs/enterprise/PLAN.md](docs/enterprise/PLAN.md), ADR-013). Phase gates now govern
+claims, not code.
+
 ## Modules
 
 ```
@@ -59,6 +63,8 @@ These are enforced by `backend/tests/test_architecture_boundaries.py`:
 5. `store/` imports neither `ingestion/` nor `extraction/`.
 6. `analytics/`, `api/` and `export/` never import `ingestion/` or `pipeline/`:
    served numbers come from stored observations, never a live fetch.
+7. Track A (ADR-011): only `agent/llm.py` and `tools/agent_eval/` import an LLM SDK;
+   `agent/` never imports `ingestion/` or `pipeline/` and never writes to the store.
 
 ## Engineering principles
 
