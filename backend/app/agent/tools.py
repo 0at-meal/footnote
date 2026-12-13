@@ -175,6 +175,7 @@ class AgentTools:
         params: tuple[Any, ...] = (),
     ) -> list[sqlite3.Row]:
         cutoff = as_of.isoformat() if as_of else _FAR_FUTURE
+        # `extra` is fixed SQL from this class; values are bound parameters.
         return self.store.query(
             f"""
             SELECT o.bridge_id, o.row_order, o.label, o.line_key, o.role, o.sign,
@@ -190,7 +191,7 @@ class AgentTools:
             JOIN current_bridges b ON b.bridge_id = o.bridge_id
             WHERE o.cik = ? AND o.filed <= ? {extra}
             ORDER BY o.filed, o.bridge_id, o.row_order
-            """,
+            """,  # nosec B608
             (cik, cutoff, *params),
         )
 
@@ -317,12 +318,13 @@ class AgentTools:
         if a.filed:
             where += " AND f.filed = ?"
             params.append(a.filed.isoformat())
+        # `where` is fixed SQL built above; values are bound parameters.
         rows = self.store.query(
             f"""
             SELECT f.accession, f.filed, b.status, b.reason, b.metric_label, b.scale
             FROM filings f LEFT JOIN current_bridges b ON b.accession = f.accession
             WHERE {where} ORDER BY f.filed DESC LIMIT 1
-            """,
+            """,  # nosec B608
             tuple(params),
         )
         if not rows:

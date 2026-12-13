@@ -27,6 +27,11 @@ Read [ARCHITECTURE.md](ARCHITECTURE.md), [docs/ROADMAP.md](docs/ROADMAP.md) and
 - `make check`: lint, format check, mypy strict, tests. Must pass before you
   commit. Without `make` (e.g. Windows), run `ruff check backend`,
   `ruff format --check backend`, `mypy`, and `cd backend && pytest`.
+- `make security` (bandit, in `make check`) and `make audit` (pip-audit, needs
+  network) are the static security checks from E0-05. Without `make`, run
+  `python -m bandit -q -c bandit.yaml -r backend/app backend/tools`. Mark a
+  reviewed bandit false positive inline with `# nosec <ID>` and a reason. Add a
+  pip-audit ignore only with a reason in `ci.yml` and a test that keeps it true.
 - `cd backend && pytest path/to/test.py`: run a single test file.
 - Imports are rooted at `backend/` (`from app.extraction.models import ...`).
 

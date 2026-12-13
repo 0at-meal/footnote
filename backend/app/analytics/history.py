@@ -162,6 +162,7 @@ def recasts(store: Store, cik: str | None = None) -> list[Recast]:
     is skipped. Only bridges whose sum tie-out passed for the period count.
     """
     where = "AND o.cik = ?" if cik else ""
+    # `where` is a fixed fragment; the cik is a bound parameter.
     rows = store.query(
         f"""
         SELECT o.cik, o.period_id, o.line_key, o.label, o.role, o.accession,
@@ -172,7 +173,7 @@ def recasts(store: Store, cik: str | None = None) -> list[Recast]:
                      AND c.period_id = o.period_id AND c.status = 'pass'
         WHERE o.value_usd IS NOT NULL {where}
         ORDER BY o.filed, o.bridge_id
-        """,
+        """,  # nosec B608
         (cik,) if cik else (),
     )
     per_bridge: dict[tuple[int, str, str], int] = defaultdict(int)

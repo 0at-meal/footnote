@@ -16,6 +16,8 @@ Enforces:
 5. Tenancy (ADR-013): code reaches tenant tables only through ``store/tenant.py``,
    which always sets the org context. No other module under ``app/`` or ``tools/``
    writes SQL against a tenant table, and the global schema defines none.
+6. Security exceptions (E0-05): CI ignores the soupsieve CSS-selector advisories
+   only while no code uses CSS selectors (Beautiful Soup ``select``/``css``).
 """
 
 import ast
@@ -234,3 +236,30 @@ def test_global_schema_defines_no_tenant_table() -> None:
     )
     assert created, "schema.sql parse found no tables"
     assert sorted(set(created) & set(_tenant_tables())) == []
+
+
+# 6. Security exceptions (E0-05). `pip-audit` in CI ignores GHSA-mmhr-3c5m-f64f,
+# GHSA-7g44-g9rc-x53w and GHSA-6655-6qjp-jx7x (soupsieve). All three need the CSS
+# selector API, so the ignore holds only while no code calls it.
+CSS_SELECTOR_ATTRS = ("select", "select_one", "css")
+
+
+def test_no_css_selector_use_while_soupsieve_advisories_are_ignored() -> None:
+    backend = _get_app_root().parent
+    found: list[str] = []
+    for top in ("app", "tools"):
+        for py_file in (backend / top).rglob("*.py"):
+            rel = py_file.relative_to(backend).as_posix()
+            tree = ast.parse(py_file.read_text(encoding="utf-8"), filename=rel)
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Attribute) and node.attr in CSS_SELECTOR_ATTRS:
+                    found.append(f"{rel}:{node.lineno} uses .{node.attr}")
+            found += [
+                f"{rel} imports '{mod}'"
+                for mod in _extract_imported_modules(py_file)
+                if mod == "soupsieve" or mod.startswith("soupsieve.")
+            ]
+    assert found == [], (
+        "CSS selectors are in use: re-assess the soupsieve advisories ignored in "
+        ".github/workflows/ci.yml before removing this test"
+    )
