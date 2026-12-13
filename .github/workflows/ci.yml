@@ -41,3 +41,74 @@ jobs:
       - name: Agent eval questions valid (A-01)
         working-directory: backend
         run: python -m tools.agent_eval.questions --validate
+
+  # E0-05. Static security checks. Reviewed exceptions are listed here with their reason.
+  security:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - name: Install
+        run: python -m pip install -r requirements-dev.txt
+      - name: bandit (B101 skipped, see bandit.yaml)
+        run: python -m bandit -q -c bandit.yaml -r backend/app backend/tools
+      # Ignored: soupsieve advisories that need the CSS selector API, which no code
+      # calls (enforced by test_no_css_selector_use_while_soupsieve_advisories_are_ignored).
+      # No fixed release was on PyPI on 2026-12-13. Drop the ignores when one ships.
+      - name: pip-audit (pinned requirements)
+        run: >-
+          python -m pip_audit -r requirements-dev.txt --progress-spinner off
+          --ignore-vuln GHSA-mmhr-3c5m-f64f
+          --ignore-vuln GHSA-7g44-g9rc-x53w
+          --ignore-vuln GHSA-6655-6qjp-jx7x
+
+  # E0-05 placeholders. They run once the package exists: web/ from E3-01, excel/ from
+  # E8-01. Until then, each job says so and passes. Today's web/index.html has no
+  # package.json, so it is not built here.
+  web:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: No web package yet
+        if: hashFiles('web/package.json') == ''
+        run: echo "web/package.json not present (arrives in E3-01); nothing to check."
+      - uses: actions/setup-node@v4
+        if: hashFiles('web/package.json') != ''
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - name: Install, typecheck, test
+        if: hashFiles('web/package.json') != ''
+        working-directory: web
+        run: |
+          npm ci
+          npm run typecheck
+          npm test
+
+  excel:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: No Excel add-in package yet
+        if: hashFiles('excel/package.json') == ''
+        run: echo "excel/package.json not present (arrives in E8-01); nothing to check."
+      - uses: actions/setup-node@v4
+        if: hashFiles('excel/package.json') != ''
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: excel/package-lock.json
+      - name: Install, typecheck, test
+        if: hashFiles('excel/package.json') != ''
+        working-directory: excel
+        run: |
+          npm ci
+          npm run typecheck
+          npm test

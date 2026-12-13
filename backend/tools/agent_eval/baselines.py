@@ -82,6 +82,7 @@ class Corpus:
 
     def exhibits(self, tickers: list[str], as_of: date) -> list[Exhibit]:
         out: list[Exhibit] = []
+        # Only `?` placeholders are interpolated; tickers are bound parameters.
         for r in self.store.query(
             f"""
             SELECT i.ticker, f.accession, f.filed, f.url, f.exhibit
@@ -89,7 +90,7 @@ class Corpus:
             WHERE i.ticker IN ({",".join("?" * len(tickers))}) AND f.filed <= ?
               AND f.exhibit IS NOT NULL
             ORDER BY f.filed DESC
-            """,
+            """,  # nosec B608
             (*tickers, as_of.isoformat()),
         ):
             text = self._read(self.cache_dir / r["accession"] / r["exhibit"])

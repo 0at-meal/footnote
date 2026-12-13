@@ -1,19 +1,37 @@
 # Working on Footnote
 
-Read [ARCHITECTURE.md](ARCHITECTURE.md) and [docs/ROADMAP.md](docs/ROADMAP.md)
-first. **Current phase: 0** (ground truth, ICP validation, normalization spec).
-Work only on tickets of the current phase; a phase opens only when the previous
-phase's exit gate is met and recorded in `eval/RESULTS.md`. Do not build an API,
-UI, database or orchestration layer before the phase that introduces it.
-**Track A** (evaluated agent, [ADR-011](docs/adr/ADR-011-agent-numbers-by-reference.md),
-[docs/agent/PLAN.md](docs/agent/PLAN.md)) runs alongside the phases; its tickets
-(A-xx) may be worked on now, in order, and change no phase gate.
+Read [ARCHITECTURE.md](ARCHITECTURE.md), [docs/ROADMAP.md](docs/ROADMAP.md) and
+[docs/enterprise/PLAN.md](docs/enterprise/PLAN.md) first.
+
+- **Current program: the enterprise modules M0–M13**
+  ([ADR-013](docs/adr/ADR-013-enterprise-program.md)).
+  - Work one module at a time, in the plan's order, on its `E<module>-NN` tasks.
+  - A module is done only when the owner ticks `docs/enterprise/signoff/M<n>.md`.
+    Write that file, then stop. Never start the next module, or call one done,
+    before the tick. After the tick, a line goes into `eval/RESULTS.md`.
+- **Current phase for claims: 0** (ground truth, ICP validation, normalization
+  spec).
+  - Phase gates now govern *claims*, not code. No accuracy figure, tie-out rate or
+    Track A rate is shown to customers or published before P4-13 (and, for Track A,
+    its own gate).
+  - Nothing is called "validated" or "phase complete" before its gate is met and
+    recorded in `eval/RESULTS.md`.
+  - Pricing and selling claims follow the Phase 4 and 5 gates.
+- **Track A** (evaluated agent,
+  [ADR-011](docs/adr/ADR-011-agent-numbers-by-reference.md),
+  [docs/agent/PLAN.md](docs/agent/PLAN.md)) continues as module M9 and changes no
+  phase gate.
 
 ## Commands
 
 - `make check`: lint, format check, mypy strict, tests. Must pass before you
   commit. Without `make` (e.g. Windows), run `ruff check backend`,
   `ruff format --check backend`, `mypy`, and `cd backend && pytest`.
+- `make security` (bandit, in `make check`) and `make audit` (pip-audit, needs
+  network) are the static security checks from E0-05. Without `make`, run
+  `python -m bandit -q -c bandit.yaml -r backend/app backend/tools`. Mark a
+  reviewed bandit false positive inline with `# nosec <ID>` and a reason. Add a
+  pip-audit ignore only with a reason in `ci.yml` and a test that keeps it true.
 - `cd backend && pytest path/to/test.py`: run a single test file.
 - Imports are rooted at `backend/` (`from app.extraction.models import ...`).
 
@@ -39,10 +57,20 @@ UI, database or orchestration layer before the phase that introduces it.
   source URL.
 - Do not call a feature done until it has run on a real saved SEC filing and a
   human has checked the output.
-- Keep the boundaries in `backend/tests/test_architecture_boundaries.py`. Only
-  `ingestion/edgar/` touches the network. The one planned exception (model API
-  calls from `app/agent/llm.py` and `tools/agent_eval/`, ADR-011) enters the
-  boundary test only with the ticket that first needs it.
+- Keep the boundaries in `backend/tests/test_architecture_boundaries.py`:
+  - Only `ingestion/edgar/` touches the network. The one exception is model API
+    calls from `app/agent/llm.py` and `tools/agent_eval/` (ADR-011).
+  - App code reaches tenant tables (`TENANT_TABLES` in `app/store/tenant.py`) only
+    through `app/store/tenant.py`, which always sets the org context (ADR-013).
+    No other module writes SQL against a tenant table.
+  - `web/` and `excel/` never compute a served number. They render API values and
+    show each value's `obs_id`. This enters the boundary test when the package
+    first exists (E3-01, E8-01).
+  - A new boundary rule enters the test with the task that introduces it, and the
+    test is written to fail first.
+- `[YOU]` tasks (accounts, legal, interviews, second labeller) belong to the
+  owner. Prepare them, for example with a runbook, and stop. Never create
+  accounts or accept terms on the owner's behalf.
 - Typing is `mypy --strict`; fix types rather than adding `# type: ignore`.
 - Tests live in `backend/tests/<package>/`, grouped by the package they cover.
 - Record irreversible decisions in [DECISIONS.md](DECISIONS.md).

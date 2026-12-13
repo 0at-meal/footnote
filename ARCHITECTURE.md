@@ -8,6 +8,10 @@ Cloud Run, Cloudflare Pages) and the phase that introduces each part are in
 interviews and spec review), so everything past Phase 0 is built but not yet
 gate-approved.
 
+The current program takes this demo to an enterprise web app in modules M0–M13
+([docs/enterprise/PLAN.md](docs/enterprise/PLAN.md), ADR-013). Phase gates now govern
+claims, not code.
+
 ## Modules
 
 ```
@@ -21,7 +25,8 @@ backend/app/
 │   ├── html/            table_parser, detector, ixbrl_parser, legacy extractor
 │   ├── locator.py, models.py, scale_and_sign.py
 ├── classification/      seed taxonomy (legacy alias matching)
-├── store/               schema.sql + db.py: append-only SQLite observation store
+├── store/               schema.sql + db.py: append-only SQLite observation store;
+│                        tenant.py: sole gateway to tenant tables (stub until E2-02)
 ├── pipeline/            ingest.py (orchestration), universe.py, cli.py
 ├── analytics/           classify.py (rule suggestions), history.py (quarters, recasts,
 │                        definition changes), normalize.py (policy, recurrence),
@@ -59,6 +64,10 @@ These are enforced by `backend/tests/test_architecture_boundaries.py`:
 5. `store/` imports neither `ingestion/` nor `extraction/`.
 6. `analytics/`, `api/` and `export/` never import `ingestion/` or `pipeline/`:
    served numbers come from stored observations, never a live fetch.
+7. Track A (ADR-011): only `agent/llm.py` and `tools/agent_eval/` import an LLM SDK;
+   `agent/` never imports `ingestion/` or `pipeline/` and never writes to the store.
+8. Tenancy (ADR-013): only `store/tenant.py` names a tenant table (`TENANT_TABLES`)
+   in SQL, under `app/` or `tools/`, and the global `schema.sql` defines none.
 
 ## Engineering principles
 

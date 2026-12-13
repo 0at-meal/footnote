@@ -5,6 +5,45 @@ Newest first. One entry per decision, with date and reason. Entries before
 those entries described features as deployed that were never wired into the
 running app (see the retraction below).
 
+- **2026-12-13: Static security checks in CI (E0-05).** New `security` job, plus `web`
+  and `excel` jobs that pass with a message until `web/package.json` (E3-01) or
+  `excel/package.json` (E8-01) exists. Choices:
+  - **bandit** runs at full sensitivity on `backend/app` and `backend/tools`, and is part
+    of `make check`.
+    - B101 (`assert`) is skipped in `bandit.yaml`: the asserts narrow types for mypy and
+      do not validate input.
+    - Four B608 "SQL built from strings" findings were reviewed as false positives and
+      marked `# nosec B608` with a reason. Each joins fixed SQL fragments and binds every
+      value as a `?` parameter.
+  - **pip-audit** checks the pinned `requirements-dev.txt` (`make audit`; needs network).
+    - On 2026-12-13 it reported three soupsieve 2.10 advisories (GHSA-mmhr-3c5m-f64f,
+      GHSA-7g44-g9rc-x53w, GHSA-6655-6qjp-jx7x). soupsieve is pulled in by
+      beautifulsoup4. Their listed fixes (3.0.2 and 4.0.0) were not on PyPI, where the
+      newest release was 2.10.
+    - All three need the CSS selector API, which no Footnote code calls. They are
+      ignored in CI, and a boundary test fails if `.select`, `.select_one`, `.css` or
+      `soupsieve` appears.
+    - *Revisit when a fixed soupsieve ships:* pin it and drop the ignores.
+
+- **2026-12-13: Enterprise program (ADR-013).** The owner approved a program of
+  fourteen modules (M0–M13) to take Footnote from a local demo to an enterprise web app.
+  The plan is `docs/enterprise/PLAN.md`. Choices:
+  - **Gates govern claims, not code.** The phase gates and the Track A gate stay as
+    written. They still block any published accuracy figure, any "validated" or "phase
+    complete" claim, and pricing. They no longer block building code. This replaces the
+    CLAUDE.md rules "work only on current-phase tickets" and "no API, UI, database or
+    orchestration before its phase".
+  - **Done rule.** A module closes only when the owner ticks
+    `docs/enterprise/signoff/M<n>.md`. A line then goes into `eval/RESULTS.md`.
+  - **WorkOS replaces Clerk** for auth, orgs, SSO and SCIM.
+  - **Stack.** React + TypeScript web app, Office.js Excel add-in, psycopg 3 with raw SQL
+    and numbered migrations. SQLite stays for local runs and tests.
+  - **Buyers.** Credit/lev-fin and equity/forensic, with a workspace per persona.
+  - **Unchanged.** No LLM produces or alters a served number. $0 hosting with migration
+    triggers. Billing deferred. A licensed transcript feed needs ADR-014.
+  - **New boundary rule** (E0-04). App code reaches tenant tables only through
+    `store/tenant.py`.
+
 - **2026-10-24: Earnings-night brief, deterministic sections (A-19).**
   `backend/app/analytics/brief.py`. Choices:
   - Built from the snapshot read model that the web app and the digest already serve.

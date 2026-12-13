@@ -7,6 +7,23 @@ agreement is reported (P4-13).
 
 ---
 
+## 2026-12-13: enterprise module M0 (governance) signed off
+
+The owner accepted `docs/enterprise/signoff/M0.md` on 2026-12-13. M0 covers tasks E0-01 to
+E0-05: ADR-013, the CLAUDE.md update, the enterprise plan, the tenant-access boundary and
+the CI security checks. It changes no extraction or analytics code. Checks run by the agent:
+
+- `pytest`: 311 passed;
+- ruff, strict mypy and the gold, scorer, bridge and agent-question gates: all green;
+- bandit: no issues, with 4 reviewed suppressions;
+- pip-audit: no known vulnerabilities, with 3 documented ignores.
+
+**Regression spot checks.** Three stored values matched the saved filings and the
+`/api/source` cell at their xpath: TDG 1,447, CC 247 and ACHC 187,677. The sec.gov links are
+in the sign-off file. This is a regression check, not an accuracy result.
+
+---
+
 ## 2026-10-24: earnings-night brief on the local store (A-19)
 
 `python -m app.analytics.brief <TICKER>` for all 50 issuers' latest releases. This is a

@@ -13,6 +13,7 @@ Status values: Proposed, Accepted, Superseded.
 | [ADR-009](ADR-009-zero-cost-deploy.md) | $0 infrastructure until first revenue, with migration triggers written in advance | Accepted |
 | [ADR-010](ADR-010-local-store-and-accelerated-build.md) | Local SQLite observation store; Phases 1–4 engineering built ahead of the Phase 0 gate | Accepted |
 | [ADR-011](ADR-011-agent-numbers-by-reference.md) | Track A: an evaluated agent that cites stored numbers by reference and never writes them | Accepted |
+| [ADR-013](ADR-013-enterprise-program.md) | Enterprise program (modules M0–M13): phase gates govern claims, not code; WorkOS replaces Clerk | Accepted |
 
 **Retired.** ADR-001 to ADR-004 described the removed PDF → workbook product: target-metric
 review triage, the xlsx output format, the 6-tab generator and multi-year company grouping.
